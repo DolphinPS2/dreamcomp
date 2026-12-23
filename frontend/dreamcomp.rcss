@@ -18,8 +18,8 @@ body {
 	font-weight: normal;
 	font-size: 19dp;
 	line-height: 1.35;
-	color: #e3e8f1;
-	background-color: #0a1122;
+	color: #e6f4f8;
+	background-color: #040d18;
 }
 body.ingame { background-color: transparent; }
 
@@ -137,7 +137,7 @@ body.ingame { background-color: transparent; }
 	background-color: rgba(3, 6, 12, 150);
 }
 body.ingame #shade { background-color: rgba(3, 6, 12, 60); }
-body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
+body.ingame #panel { background-color: rgba(5, 16, 29, 236); }
 #panel {
 	position: absolute;
 	left: 6%;
@@ -146,8 +146,8 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	height: 86%;
 	display: flex;
 	flex-direction: column;
-	background-color: rgba(8, 12, 22, 250);
-	border-radius: 16dp;
+	background-color: rgba(5, 16, 29, 248);
+	border-radius: 18dp; border: 2dp #144d6b;
 }
 #ptabs {
 	display: flex;
@@ -155,7 +155,7 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	align-items: center;
 	height: 66dp;
 	padding: 0 14dp;
-	border-bottom: 1dp #222b3d;
+	border-bottom: 1dp #144d6b;
 }
 .ptab {
 	height: 64dp;
@@ -167,9 +167,9 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	border-bottom: 2dp transparent;
 	cursor: pointer;
 }
-.ptab:hover { color: #e3e8f1; }
-.ptab.active { color: #ffffff; border-bottom-color: #4fb3ff; }
-.ptab:focus { color: #ffffff; background-color: rgba(79, 179, 255, 30); }
+.ptab:hover { color: #e6f4f8; }
+.ptab.active { color: #ffffff; border-bottom-color: #00e5ff; }
+.ptab:focus { color: #ffffff; background-color: rgba(0, 229, 255, 30); }
 .pspacer { flex: 1 1 auto; }
 .pclose {
 	width: 44dp;
@@ -181,7 +181,7 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	border-radius: 22dp;
 	cursor: pointer;
 }
-.pclose:hover, .pclose:focus { background-color: rgba(79, 179, 255, 40); color: #ffffff; }
+.pclose:hover, .pclose:focus { background-color: rgba(0, 229, 255, 40); color: #ffffff; }
 .pquit {
 	height: 38dp;
 	line-height: 34dp;
@@ -211,7 +211,7 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 #pdesc {
 	flex: 1 1 auto;
 	padding: 24dp 34dp;
-	border-left: 1dp #222b3d;
+	border-left: 1dp #144d6b;
 }
 #pdesc-title {
 	font-size: 22dp;
@@ -229,7 +229,7 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 #pdesc-note {
 	margin-top: 16dp;
 	font-size: 15dp;
-	color: #8fd0ff;
+	color: #5ce1e6;
 }
 
 .prow {
@@ -242,8 +242,8 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 }
 .prow.focusable:hover { background-color: rgba(255, 255, 255, 10); }
 .prow:focus, .prow.focusable:focus {
-	background-color: rgba(79, 179, 255, 26);
-	border-left-color: #4fb3ff;
+	background-color: rgba(0, 229, 255, 26);
+	border-left-color: #00e5ff;
 }
 .plabel {
 	flex: 1 1 auto;
@@ -251,7 +251,7 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	letter-spacing: 1dp;
 	color: #dfe5ef;
 }
-.prow.pending .plabel { color: #8fd0ff; }
+.prow.pending .plabel { color: #5ce1e6; }
 .prow.dim .plabel { color: #5d6880; }
 .pvalue {
 	flex: 0 0 auto;
@@ -274,10 +274,10 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	text-align: center;
 	font-size: 22dp;
 	color: #5d6880;
-	border-radius: 16dp;
+	border-radius: 18dp; border: 2dp #144d6b;
 }
 .chev:hover { background-color: #2a3242; color: #ffffff; }
-.prow:focus .chev { color: #4fb3ff; }
+.prow:focus .chev { color: #00e5ff; }
 .pend {
 	display: block;
 	width: 9dp;
@@ -286,12 +286,12 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	border-radius: 5dp;
 	background-color: transparent;
 }
-.prow.pending .pend { background-color: #4fb3ff; }
+.prow.pending .pend { background-color: #00e5ff; }
 .badge {
 	margin-left: 10dp;
 	padding: 1dp 7dp;
 	border-radius: 5dp;
-	background-color: #222b3d;
+	background-color: #144d6b;
 	font-size: 12dp;
 	font-weight: 600;
 	letter-spacing: 0;
@@ -321,7 +321,7 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	background-color: #1a2233;
 	font-size: 16dp;
 	font-weight: bold;
-	color: #4fb3ff;
+	color: #00e5ff;
 }
 
 /* on/off switch */
@@ -330,7 +330,7 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	width: 50dp;
 	height: 26dp;
 	border-radius: 13dp;
-	background-color: #283044;
+	background-color: #16384d;
 }
 .switch .knob {
 	display: block;
@@ -340,7 +340,7 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	border-radius: 10dp;
 	background-color: #8a93a3;
 }
-.switch.on { background-color: #4fb3ff; }
+.switch.on { background-color: #00e5ff; }
 .switch.on .knob { margin-left: 27dp; background-color: #ffffff; }
 .switch-label {
 	display: block;
@@ -358,19 +358,19 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	padding: 13dp 0;
 	cursor: pointer;
 }
-.track { display: block; height: 8dp; border-radius: 4dp; background-color: #283044; }
-.fill { display: block; height: 8dp; border-radius: 4dp; background-color: #4fb3ff; }
+.track { display: block; height: 8dp; border-radius: 4dp; background-color: #16384d; }
+.fill { display: block; height: 8dp; border-radius: 4dp; background-color: #00e5ff; }
 .slider-val { display: block; width: 70dp; text-align: right; }
 
 .inline-button {
 	display: block;
 	padding: 5dp 16dp;
 	border-radius: 8dp;
-	background-color: #1f2738;
+	background-color: #0e2d42;
 	font-size: 16dp;
-	color: #e3e8f1;
+	color: #e6f4f8;
 }
-.prow:focus .inline-button { background-color: #4fb3ff; color: #0b1220; }
+.prow:focus .inline-button { background-color: #00e5ff; color: #0b1220; }
 
 /* mods */
 .mod-row { display: flex; flex-direction: row; align-items: center; }
@@ -396,8 +396,8 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	border-radius: 8dp;
 }
 .mini:hover { background-color: rgba(255, 255, 255, 12); color: #ffffff; }
-.mini:focus { background-color: rgba(79, 179, 255, 30); color: #4fb3ff; }
-.mini.off { color: #283044; }
+.mini:focus { background-color: rgba(0, 229, 255, 30); color: #00e5ff; }
+.mini.off { color: #16384d; }
 
 #pfoot {
 	display: flex;
@@ -405,7 +405,7 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	align-items: center;
 	height: 64dp;
 	padding: 0 18dp 0 22dp;
-	border-top: 1dp #222b3d;
+	border-top: 1dp #144d6b;
 }
 #phints {
 	flex: 1 1 auto;
@@ -417,7 +417,7 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 #pending {
 	margin-right: 18dp;
 	font-size: 15dp;
-	color: #8fd0ff;
+	color: #5ce1e6;
 }
 
 /* ---- shared --------------------------------------------------------------------------------- */
@@ -455,13 +455,13 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	text-align: center;
 	font-size: 19dp;
 	letter-spacing: 1dp;
-	color: #e3e8f1;
+	color: #e6f4f8;
 	border: 2dp #3a465e;
 	border-radius: 10dp;
 }
 .button:hover { background-color: rgba(255, 255, 255, 12); }
-.button:focus { border-color: #4fb3ff; background-color: rgba(79, 179, 255, 30); color: #ffffff; }
-.button.attention { border-color: #4fb3ff; color: #8fd0ff; }
+.button:focus { border-color: #00e5ff; background-color: rgba(0, 229, 255, 30); color: #ffffff; }
+.button.attention { border-color: #00e5ff; color: #5ce1e6; }
 
 /* ---- option rows (RecompFrontend's radio: every choice visible, the selected one underlined) - */
 .orow {
@@ -477,8 +477,8 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 	color: #dfe5ef;
 	margin-bottom: 4dp;
 }
-.orow.pending .oname { color: #8fd0ff; }
-.orow.pending .pend { background-color: #4fb3ff; }
+.orow.pending .oname { color: #5ce1e6; }
+.orow.pending .pend { background-color: #00e5ff; }
 .orow .pend { display: inline-block; margin-left: 12dp; margin-bottom: 3dp; }
 .oopts { display: flex; flex-direction: row; flex-wrap: wrap; }
 .opt {
@@ -651,5 +651,5 @@ body.ingame #panel { background-color: rgba(8, 12, 22, 228); }
 /* scrollbars */
 scrollbarvertical { width: 6dp; margin-left: 4dp; }
 scrollbarvertical slidertrack { background-color: transparent; }
-scrollbarvertical sliderbar { background-color: #283044; border-radius: 3dp; }
+scrollbarvertical sliderbar { background-color: #16384d; border-radius: 3dp; }
 scrollbarvertical sliderarrowdec, scrollbarvertical sliderarrowinc { height: 0; }

@@ -791,23 +791,22 @@ struct Live {
             held |= dream::maple::kUp;
         if (pad_held(PadControl::Down))
             held |= dream::maple::kDown;
-        if (pad_held(PadControl::Left))
-            held |= dream::maple::kLeft;
-        if (pad_held(PadControl::Right))
-            held |= dream::maple::kRight;
+        const bool dpad_l = pad_held(PadControl::Left);
+        const bool dpad_r = pad_held(PadControl::Right);
         if (pad_held(PadControl::A))
             held |= dream::maple::kA;
         if (pad_held(PadControl::B))
             held |= dream::maple::kB;
         if (pad_held(PadControl::X))
             held |= dream::maple::kX;
-        if (pad_held(PadControl::Y))
+        if (pad_held(PadControl::Y) || dpad_l || dpad_r)
             held |= dream::maple::kY;
         if (pad_held(PadControl::Start))
             held |= dream::maple::kStart;
         pad.buttons = static_cast<std::uint16_t>(0xFFFFu & ~held);
-        pad.joy_x = dream::maple::axis_byte(pad_value(PadControl::StickLeft),
-                                            pad_value(PadControl::StickRight));
+        const float sl = dpad_l ? 1.0f : pad_value(PadControl::StickLeft);
+        const float sr = dpad_r ? 1.0f : pad_value(PadControl::StickRight);
+        pad.joy_x = dream::maple::axis_byte(sl, sr);
         pad.joy_y = dream::maple::axis_byte(pad_value(PadControl::StickUp),
                                             pad_value(PadControl::StickDown));
         pad.ltrigger = dream::maple::trigger_byte(pad_value(PadControl::LeftTrigger));

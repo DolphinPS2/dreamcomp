@@ -194,6 +194,24 @@ void add_tcw(std::vector<std::uint32_t>& v, std::uint32_t t) {
 
 void correct(dream::render::Frame& frame, const PortInfo::HudRule& rule, float aspect, bool edges,
              bool apply, const Overrides& overrides, Snapshot* snapshot, Stats& stats) {
+    // Title screen (Ecco logo quads tcw 0x480D2E48..0x480D4948 at z=0.195944):
+    // strip leftover menu water (Translucent list, z < 0.19) when returning from menus.
+    {
+        bool on_title_screen = false;
+        for (const auto& poly : frame.lists[0]) {
+            if (poly.count > 0 && (poly.tcw == 0x480D2E48u || poly.tcw == 0x480D3748u ||
+                                   poly.tcw == 0x480D4048u || poly.tcw == 0x480D4948u)) {
+                on_title_screen = true;
+                break;
+            }
+        }
+        if (on_title_screen) {
+            for (auto& poly : frame.lists[2]) {
+                if (poly.count > 0 && frame.vertices[poly.first].z < 0.19f)
+                    poly.count = 0;
+            }
+        }
+    }
     const float k = apply ? (4.0f / 3.0f) / aspect : 1.0f;  // < 1: squeeze back
     auto type_of = [](const dream::render::Polygon& p) { return p.pcw >> 29; };  // 5 sprite, 4 polygon
     // A primitive drawn at one depth (every vertex the same 1/w): 2D.
@@ -222,6 +240,22 @@ void correct(dream::render::Frame& frame, const PortInfo::HudRule& rule, float a
             y1 = std::max(y1, v.y);
         }
     };
+
+    bool has_3d = false;
+    for (const auto& list : frame.lists)
+        for (const auto& poly : list)
+            if (poly.count > 0 && type_of(poly) == 4u) {
+                const float z0 = frame.vertices[poly.first].z;
+                for (std::uint32_t i = 1; i < poly.count; ++i)
+                    if (frame.vertices[poly.first + i].z != z0) has_3d = true;
+            }
+    if (!has_3d && apply && aspect > 4.0f / 3.0f + 0.01f) {
+        for (auto& list : frame.lists)
+            for (const auto& poly : list)
+                for (std::uint32_t v = 0; v < poly.count; ++v)
+                    frame.vertices[poly.first + v].x = 320.0f + (frame.vertices[poly.first + v].x - 320.0f) * k;
+        return;
+    }
 
     // Pass 1: how many eligible flat pieces share each depth, and how much of the screen they
     // cover together (a depth covering most of it is a backdrop, not HUD).
