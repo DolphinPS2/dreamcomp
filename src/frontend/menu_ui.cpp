@@ -56,8 +56,8 @@ constexpr const char* kTabs[][2] = {{"general", "General"},
                                     {"controls", "Controls"},
                                     {"graphics", "Graphics"},
                                     {"sound", "Sound"},
-                                    {"mods", "Mods"}};
-constexpr int kTabCount = 5;
+                                    {"mods", "Mods"}, {"vmu", "VMU"}};
+constexpr int kTabCount = 6;
 
 // PromptFont code points, the same table RecompFrontend uses (recompinput/src/input_types.cpp):
 // Xbox-style face buttons, whatever the pad.
@@ -1064,6 +1064,23 @@ std::string MenuUi::tab_mods() {
     return s;
 }
 
+std::string MenuUi::tab_vmu() {
+    std::string s;
+    std::string pos = draft_.get("vmu_lcd", "top-left");
+    if (pos == "true" || pos == "1" || pos == "on") pos = "top-left";
+    if (pos == "false" || pos == "0") pos = "off";
+    s += row_radio("vmu_lcd", "VMU screen position",
+                   {{"off", "Off"},
+                    {"top-left", "Top-left (under HUD)"},
+                    {"top-right", "Top-right"},
+                    {"bottom-left", "Bottom-left"},
+                    {"bottom-right", "Bottom-right"}},
+                   pos,
+                   "Shows the transparent Dreamcast VMU (48Ã" "32) display over the game screen without borders.",
+                   true);
+    return s;
+}
+
 std::string MenuUi::page_panel() {
     descs_.clear();
     std::string s = "<div id=\"shade\"></div><div id=\"panel\"><div id=\"ptabs\">";
@@ -1083,7 +1100,8 @@ std::string MenuUi::page_panel() {
     case 1: s += tab_controls(); break;
     case 2: s += tab_graphics(); break;
     case 3: s += tab_sound(); break;
-    default: s += tab_mods(); break;
+    case 4: s += tab_mods(); break;
+    default: s += tab_vmu(); break;
     }
     s += "</div><div id=\"pdesc\"><div id=\"pdesc-title\"></div><div id=\"pdesc-text\"></div><div "
          "id=\"pdesc-note\"></div></div></div><div id=\"pfoot\"><div id=\"phints\">";
@@ -1227,6 +1245,8 @@ void MenuUi::adjust(const std::string& key, int step) {
                                          draft_.get("frame_timing", "display"), step));
     } else if (key == "latency") {
         draft_.set("latency", cycle({{"standard", ""}, {"low", ""}}, draft_.get("latency", "standard"), step));
+    } else if (key == "vmu_lcd") {
+        draft_.set("vmu_lcd", cycle({{"off", ""}, {"top-left", ""}, {"top-right", ""}, {"bottom-left", ""}, {"bottom-right", ""}}, draft_.get("vmu_lcd", "top-left"), step));
     } else if (key == "hud_layout") {
         draft_.set("hud_layout",
                    cycle({{"edges", ""}, {"center", ""}}, draft_.get("hud_layout", "edges"), step));

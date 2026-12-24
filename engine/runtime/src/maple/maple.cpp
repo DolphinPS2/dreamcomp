@@ -1,3 +1,6 @@
+#include <cstddef>
+#include <cstdint>
+namespace dream::render::vmu { void push_lcd_frame(const std::uint8_t* data, std::size_t size); }
 #include "dream/runtime/maple/maple.h"
 
 #include <algorithm>
@@ -205,6 +208,9 @@ Reply MemoryCard::handle(std::uint8_t command, const std::uint32_t* args, std::s
             // decide the device is broken.
             if (args[0] == kLcd) {
                 ++screen_writes;
+                if (nwords > 2)
+                    dream::render::vmu::push_lcd_frame(reinterpret_cast<const std::uint8_t*>(args + 2),
+                                                       (nwords - 2) * sizeof(std::uint32_t));
                 return kDeviceReply;
             }
             if (args[0] != kStorage)

@@ -1,3 +1,4 @@
+#include "dream/render/vmu_overlay.h"
 // Generic launcher (WP2.6 acceptance, WP3.1): boots a translated title on the runtime without any
 // graphics and reports what it did. Each game target compiles this file together with its emitted
 // units; the per-game TOML says what to load.
@@ -343,6 +344,8 @@ struct Live {
         // The presenter's sets name the old views by handle; the new ones may reuse the values.
         presenter.forget_views();
         overlay_presenter.forget_views();
+        vmu_presenter.forget_views();
+        vmu_dirty = true;
         const bool readback = offscreen.readback;
         offscreen.destroy();
         offscreen.readback = readback;
@@ -417,6 +420,9 @@ struct Live {
             error = overlay_presenter.error();
             return false;
         }
+        vmu_presenter.overlay_layer = true;
+        if (!vmu_presenter.create(window.context(), window.render_pass())) { error = vmu_presenter.error(); return false; }
+        dream::render::vmu::reload_settings();
         // dreamcomp: pipelines from earlier runs, created now rather than mid-game.
         // DREAM_NO_PIPELINE_CACHE=1 starts cold, for measuring.
         if (!std::getenv("DREAM_NO_PIPELINE_CACHE")) {
@@ -449,75 +455,50 @@ struct Live {
         // The plane the whole frame sits on is not in the stream: the title writes it into the
         // parameter buffer and points a register at it. Without it the screen behind the geometry
         // is whatever the renderer cleared to.
-        if (dream::render::add_background(decoder.frame(), pvr_.reg_block(), memory_.vram(),
-                                          dream::mem::DcMemory::kVramSize))
-            ++backgrounds;
-        // Geometry reaching far off the screen, cut to a sane rectangle (dreamcomp): AMD's
-        // clipper loses depth precision on triangles millions of pixels across (Ecco's water
-        // surface, through the rocks on the PS5). DREAM_NO_FAR_CLIP=1 turns it off.
+        bool raw_has_3d = false;
+        for (const auto& list : decoder.frame().lists)
+            for (const auto& poly : list)
+                if (poly.count > 0 && (poly.pcw >> 29) == 4u) {
+                    const float z0 = decoder.frame().vertices[poly.first].z;
+                    for (std::uint32_t i = 1; i < poly.count; ++i)
+                        if (decoder.frame().vertices[poly.first + i].z != z0) raw_has_3d = true;
+                }
+        const std::size_t raw_vtx = decoder.frame().vertices.size();
+        const bool is_loading_bar = !raw_has_3d && raw_vtx > 0 && raw_vtx <= 24 && had_2d_backdrop;
+        if (!is_loading_bar) {
+            if (dream::render::add_background(decoder.frame(), pvr_.reg_block(), memory_.vram(),
+                                              dream::mem::DcMemory::kVramSize))
+                ++backgrounds;
+        }
         static const bool no_far_clip = [] {
             const char* e = std::getenv("DREAM_NO_FAR_CLIP");
-            return e && *e == '1';
+            return e && *e == 49;
         }();
         if (!no_far_clip)
             far_clipped += dream::render::clip_far_polygons(decoder.frame());
         for (auto* e : dream::host::extensions()) e->on_frame(decoder.frame());
         const dream::render::Frame& frame = decoder.frame();
-        // PT_ALPHA_REF: the punch-through threshold the guest chose, which changes per scene.
         geometry.alpha_ref = static_cast<float>(pvr_.reg(0x11C) & 0xFFu) / 255.0f;
         geometry.shadow_scale = static_cast<float>(pvr_.reg(0x074) & 0xFFu) / 256.0f;
         dream::render::describe_fog(pvr_.reg_block(), geometry.fog);
-        // Auto-sort: with FPU_PARAM_CFG bit 21 the region array's per-tile PreSort bit decides
-        // (not read yet: games that use type-2 headers sort, as Soulcalibur's tiles all do);
-        // otherwise ISP_FEED_CFG bit 0 clear means the hardware sorts.
         geometry.autosort = (pvr_.reg(0x07C) & (1u << 21)) != 0 || (pvr_.reg(0x098) & 1u) == 0;
-        // Palette memory is re-read every render but only invalidates the cache when it has
-        // actually changed, which is rare; dropping it every frame would decode every texture
-        // every frame.
-        renderer.textures().begin_frame();  // LRU eviction between renders (dreamcomp)
-        // Textures the guest has overwritten since the last render are decoded again (dreamcomp;
-        // Flycast write-protects texture pages for the same reason). DREAM_NO_VRAM_INVALIDATE=1
-        // keeps the old behaviour, for comparison.
+        renderer.textures().begin_frame();
         {
             static const bool keep = std::getenv("DREAM_NO_VRAM_INVALIDATE") != nullptr;
             memory_.take_vram_dirty([&](std::uint32_t begin, std::uint32_t end) {
                 if (!keep)
                     vram_invalidated +=
-                        renderer.textures().invalidate_range(begin, end, /*rendered=*/false);
+                        renderer.textures().invalidate_range(begin, end, false);
             });
         }
         if (renderer.textures().set_palette(pvr_.reg_block() + 0x1000 / 4, palette_format()))
             ++palette_changes;
-        if (interpolate) {
-            interp_ready = false;
-            interp_fresh = false;
-            if (have_prev) {
-                const auto t0 = std::chrono::steady_clock::now();
-                dream::render::BlendStats st;
-                const bool blended = dream::render::blend_frames(prev_frame, frame, interp_opts,
-                                                                 interp_pairs, interp_frame, st);
-                interp_ms += std::chrono::duration<double, std::milli>(
-                                 std::chrono::steady_clock::now() - t0)
-                                 .count();
-                interp_vertices += st.match.vertices_b;
-                interp_matched += st.match.matched_vertices;
-                interp_jumped += st.jumped_strips;
-                interp_uv += st.uv_mismatched_strips;
-                interp_repaired += st.repaired_strips;
-                if (std::getenv("DREAM_INTERP_DEBUG") && st.torn)
-                    std::fprintf(stderr, "interp torn: render %llu unblended %.3f motion %.1f\n", static_cast<unsigned long long>(rendered), st.unblended_share, st.median_motion);
-                if (!blended) {
-                    ++(st.torn ? interp_torn : interp_cuts);
-                } else if (interp_off.render(renderer, interp_frame, geometry)) {
-                    interp_ready = true;
-                    interp_fresh = true;  // for DREAM_SHOT_INTERP: drawn for this frame
-                    ++interp_rendered;
-                }
-            }
-            prev_frame = frame;
-            have_prev = true;
-        }
         await_render = false;
+        offscreen.preserve_color = is_loading_bar;
+        if (raw_has_3d)
+            had_2d_backdrop = false;
+        else if (!is_loading_bar && frame.vertices.size() >= 4)
+            had_2d_backdrop = true;
         if (!offscreen.render(renderer, frame, geometry)) {
             if (!reported_error) {
                 reported_error = true;
@@ -649,6 +630,15 @@ struct Live {
                 vkCmdSetScissor(icmd, 0, 1, &isc);
                 presenter.draw_view(icmd, interp_off.sampled_view(), interp_off.width(),
                                     interp_off.height(), window.extent());
+                if (vmu_uploaded && !overlay_up && dream::render::vmu::is_visible()) {
+                    const VkExtent2D ext = window.extent();
+                    const auto r = dream::render::vmu::compute_viewport(ext.width, ext.height, render_aspect_);
+                    VkViewport vp{float(r.x), float(r.y), float(r.w), float(r.h), 0.0f, 1.0f};
+                    VkRect2D sc{{r.x, r.y}, {std::uint32_t(r.w), std::uint32_t(r.h)}};
+                    vkCmdSetViewport(icmd, 0, 1, &vp);
+                    vkCmdSetScissor(icmd, 0, 1, &sc);
+                    vmu_presenter.draw(icmd, VkExtent2D{std::uint32_t(r.w), std::uint32_t(r.h)});
+                }
                 vkCmdEndRenderPass(icmd);
                 if (!window.end_frame(iimage))
                     window.recreate_swapchain();
@@ -729,6 +719,13 @@ struct Live {
             overlay_presenter.upload(cmd, overlay_px, overlay_w, overlay_h);
             overlay_dirty = false;
         }
+        if (was_overlay_up && !overlay_up) { dream::render::vmu::reload_settings(); vmu_dirty = true; }
+        was_overlay_up = overlay_up;
+        if (dream::render::vmu::update_texture(vmu_layer, vmu_dirty)) {
+            vmu_dirty = false;
+            vmu_presenter.upload(cmd, vmu_layer.data(), dream::render::vmu::kTexW, dream::render::vmu::kTexH);
+            vmu_uploaded = true;
+        }
         VkClearValue clears[2]{};
         clears[0].color = {{0.0f, 0.0f, 0.0f, 1.0f}};
         clears[1].depthStencil = {0.0f, 0};
@@ -756,6 +753,21 @@ struct Live {
             presenter.draw(cmd, window.extent());
         if (overlay_px)
             overlay_presenter.draw(cmd, window.extent());
+auto draw_vmu_quad = [&](VkCommandBuffer c) {
+            if (!vmu_uploaded || overlay_up || !dream::render::vmu::is_visible()) return;
+            const VkExtent2D ext = window.extent();
+            const auto r = dream::render::vmu::compute_viewport(ext.width, ext.height, render_aspect_);
+            VkViewport vp{float(r.x), float(r.y), float(r.w), float(r.h), 0.0f, 1.0f};
+            VkRect2D sc{{r.x, r.y}, {std::uint32_t(r.w), std::uint32_t(r.h)}};
+            vkCmdSetViewport(c, 0, 1, &vp);
+            vkCmdSetScissor(c, 0, 1, &sc);
+            vmu_presenter.draw(c, VkExtent2D{std::uint32_t(r.w), std::uint32_t(r.h)});
+            VkViewport fvp{0.0f, 0.0f, float(ext.width), float(ext.height), 0.0f, 1.0f};
+            VkRect2D fsc{{0, 0}, ext};
+            vkCmdSetViewport(c, 0, 1, &fvp);
+            vkCmdSetScissor(c, 0, 1, &fsc);
+        };
+        draw_vmu_quad(cmd);
         vkCmdEndRenderPass(cmd);
         if (!window.end_frame(image))
             window.recreate_swapchain();
@@ -1124,6 +1136,9 @@ struct Live {
     dream::render::vk::Presenter overlay_presenter;  // dreamcomp: the in-game menu layer
     std::uint32_t overlay_w = 0, overlay_h = 0;
     bool overlay_dirty = true;
+    dream::render::vk::Presenter vmu_presenter;
+    std::vector<std::uint32_t> vmu_layer;
+    bool vmu_dirty = true, vmu_uploaded = false, was_overlay_up = false, had_2d_backdrop = false;
     dream::render::DisplayList decoder;
     dream::render::vk::FrameGeometry geometry;
     dream::render::FramebufferInfo shown;

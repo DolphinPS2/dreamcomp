@@ -102,6 +102,12 @@ bool Offscreen::create(Context& ctx, std::uint32_t width, std::uint32_t height) 
         error_ = "vkCreateRenderPass failed for the offscreen target";
         return false;
     }
+    attachments[0].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+    attachments[0].initialLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    if (vkCreateRenderPass(ctx.device(), &rpci, nullptr, &render_pass_load_) != VK_SUCCESS) {
+        error_ = "vkCreateRenderPass (load) failed for the offscreen target";
+        return false;
+    }
 
     const VkImageView views[2] = {colour_.view(), depth_.view()};
     VkFramebufferCreateInfo fbci{};
@@ -161,12 +167,15 @@ void Offscreen::destroy() {
             vkDestroyFramebuffer(dev, framebuffer_, nullptr);
         if (render_pass_)
             vkDestroyRenderPass(dev, render_pass_, nullptr);
+        if (render_pass_load_)
+            vkDestroyRenderPass(dev, render_pass_load_, nullptr);
     }
     fence_ = VK_NULL_HANDLE;
     pool_ = VK_NULL_HANDLE;
     cmd_ = VK_NULL_HANDLE;
     framebuffer_ = VK_NULL_HANDLE;
     render_pass_ = VK_NULL_HANDLE;
+    render_pass_load_ = VK_NULL_HANDLE;
     readback_.destroy();
     colour_.destroy();
     depth_.destroy();
@@ -203,7 +212,8 @@ bool Offscreen::render(Renderer& renderer, const Frame& frame, const FrameGeomet
     clears[1].depthStencil = {0.0f, 0};  // the hardware's depth grows towards the viewer
     VkRenderPassBeginInfo rpbi{};
     rpbi.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-    rpbi.renderPass = render_pass_;
+    const bool do_preserve = preserve_color && frames > 0 && !readback && render_pass_load_ != VK_NULL_HANDLE;
+    rpbi.renderPass = do_preserve ? render_pass_load_ : render_pass_;
     rpbi.framebuffer = framebuffer_;
     rpbi.renderArea.extent = extent_;
     rpbi.clearValueCount = 2;

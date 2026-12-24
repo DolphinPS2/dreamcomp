@@ -55,6 +55,7 @@ public:
     const std::uint32_t* pixels() noexcept;
     // false: render() leaves the colour image ready to sample (sampled_view()) and skips the copy.
     bool readback = true;
+    bool preserve_color = false;
     VkImageView sampled_view() const noexcept { return colour_.view(); }
     bool has_frame() const noexcept { return frames > 0; }
 
@@ -66,6 +67,7 @@ private:
     VkExtent2D extent_{};
     AttachmentImage colour_, depth_;
     VkRenderPass render_pass_ = VK_NULL_HANDLE;
+    VkRenderPass render_pass_load_ = VK_NULL_HANDLE;
     VkFramebuffer framebuffer_ = VK_NULL_HANDLE;
     VkCommandPool pool_ = VK_NULL_HANDLE;
     VkCommandBuffer cmd_ = VK_NULL_HANDLE;
