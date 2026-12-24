@@ -16,10 +16,28 @@ layout(push_constant) uniform Push {
                       // 4 offset colour, 5 alpha test, 6 use alpha
     float alpha_ref;  // punch-through threshold, from the hardware's own register
     vec4 fog_vert;    // FOG_COL_VERT: per-vertex fog blends toward it by the offset alpha
-    vec4 fog_ram;     // FOG_COL_RAM: table fog's colour
+    vec4 fog_ram;     // FOG_COL_RAM: table fog's colour (rgb), density in a
     vec4 clip;        // mode bit 9: discard inside this rectangle (user tile clip mode 3)
+    uint fog_lut[32]; // 128-entry hardware fog table (1 byte per entry)
 }
 push;
+
+float eval_table_fog(float inv_w) {
+    float dens = push.fog_ram.a;
+    if (dens <= 0.0)
+        return 0.0;
+    float z = clamp(dens * max(inv_w, 0.0), 1.0, 255.9999);
+    float exponent = floor(log2(z));
+    float m = z * 16.0 / exp2(exponent) - 16.0;
+    int idx = clamp(int(floor(m) + exponent * 16.0), 0, 127);
+    int idx1 = min(idx + 1, 127);
+    float frac = m - floor(m);
+    uint w0 = push.fog_lut[idx >> 2];
+    uint w1 = push.fog_lut[idx1 >> 2];
+    float f0 = float((w0 >> ((idx & 3) * 8)) & 0xFFu);
+    float f1 = float((w1 >> ((idx1 & 3) * 8)) & 0xFFu);
+    return mix(f0, f1, frac) / 255.0;
+}
 // mode bits 7-8: the TSP fog control (dreamcomp): 0 table, 1 per vertex, 2 none, 3 table alpha.
 
 layout(set = 0, binding = 0) uniform sampler2D tex;
@@ -49,7 +67,7 @@ void main() {
     // As Flycast's shader: fog mode 3 replaces the colour with the fog colour and the table's
     // factor as alpha, before the texture is applied.
     if (fog == 3)
-        colour = vec4(push.fog_ram.rgb, v_fog);
+        colour = vec4(push.fog_ram.rgb, eval_table_fog(inv_w));
 
     if ((push.mode & 4) != 0) {
         vec4 texel = texture(tex, v_uv.xy / inv_w);
@@ -71,7 +89,7 @@ void main() {
 
     // Fog after the colour is complete (Flycast shaders.cpp, after colorClamp).
     if (fog == 0)
-        colour.rgb = mix(colour.rgb, push.fog_ram.rgb, clamp(v_fog, 0.0, 1.0));
+        colour.rgb = mix(colour.rgb, push.fog_ram.rgb, clamp(eval_table_fog(inv_w), 0.0, 1.0));
     else if (fog == 1 && (push.mode & 16) != 0)
         colour.rgb = mix(colour.rgb, push.fog_vert.rgb, clamp(offset_colour.a, 0.0, 1.0));
 

@@ -14,6 +14,7 @@ layout(push_constant) uniform Push {
     vec4 fog_vert;    // used by the fragment shader
     vec4 fog_ram;
     vec4 clip;
+    uint fog_lut[32];
 } push;
 
 layout(location = 0) in vec3 in_pos;   // x, y in pixels; z is 1/w

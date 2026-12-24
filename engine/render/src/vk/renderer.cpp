@@ -101,6 +101,7 @@ struct PushConstants {
     float fog_vert[4];  // FOG_COL_VERT (per-vertex fog), RGBA
     float fog_ram[4];   // FOG_COL_RAM (table fog), RGBA
     float clip[4];      // user clip mode 3: discard inside this rectangle (target pixels)
+    std::uint32_t fog_lut[32];
 };
 static_assert(offsetof(PushConstants, fog_vert) == 32, "push constants must match the shaders");
 
@@ -434,6 +435,13 @@ void Renderer::draw(VkCommandBuffer cmd, const Frame& frame, const FrameGeometry
             static_cast<float>((geometry.fog.vertex_colour >> (8 * c)) & 0xFFu) / 255.0f;
         push.fog_ram[c] = static_cast<float>((geometry.fog.table_colour >> (8 * c)) & 0xFFu) / 255.0f;
     }
+    push.fog_ram[3] = geometry.fog.density;
+    for (std::size_t i = 0; i < 32; ++i) {
+        push.fog_lut[i] = static_cast<std::uint32_t>(geometry.fog.factor[i * 4 + 0]) |
+                          (static_cast<std::uint32_t>(geometry.fog.factor[i * 4 + 1]) << 8) |
+                          (static_cast<std::uint32_t>(geometry.fog.factor[i * 4 + 2]) << 16) |
+                          (static_cast<std::uint32_t>(geometry.fog.factor[i * 4 + 3]) << 24);
+    }
     const bool fog_off = std::getenv("DREAM_NO_FOG") != nullptr;
 
     const VkDeviceSize zero = 0;
@@ -478,7 +486,10 @@ void Renderer::draw(VkCommandBuffer cmd, const Frame& frame, const FrameGeometry
                     if ((a.x == b.x && a.y == b.y) || (b.x == c.x && b.y == c.y) ||
                         (a.x == c.x && a.y == c.y))
                         continue;
-                    items.push_back({&p, (a.z + b.z + c.z) * (1.0f / 3.0f), true, alpha_test,
+                    float tri_z = std::min({a.z, b.z, c.z});
+                    if (a.z == b.z && b.z == c.z && tri_z >= 50.0f && tri_z <= 400.0f)
+                        tri_z += 100000.0f;
+                    items.push_back({&p, tri_z, true, alpha_test,
                                      p.first + i, 3u, (i & 1u) != 0});
                 }
                 continue;
@@ -493,6 +504,14 @@ void Renderer::draw(VkCommandBuffer cmd, const Frame& frame, const FrameGeometry
             const float key = per_triangle ? p.sort_triangle : p.sort_strip;
             if (blended && !std::isnan(key))
                 nearest = key;
+            if (p.count >= 3 && nearest >= 50.0f && nearest <= 400.0f) {
+                bool is_flat_2d = true;
+                const float z0 = frame.vertices[p.first].z;
+                for (std::uint32_t i = 1; i < p.count; ++i)
+                    if (frame.vertices[p.first + i].z != z0) is_flat_2d = false;
+                if (is_flat_2d && blended)
+                    nearest += 100000.0f;
+            }
             items.push_back({&p, nearest, blended, alpha_test, p.first, p.count, false});
         }
     };
@@ -547,6 +566,8 @@ void Renderer::draw(VkCommandBuffer cmd, const Frame& frame, const FrameGeometry
         // translucent GREATER_EQUAL when the hardware sorts it.
         if (item.alpha_test || (item.blended && geometry.autosort))
             key.depth_mode = 6u;
+        if (item.depth > 100000.0f)
+            key.depth_mode = 7u;
         // A translucent surface tests depth but does not write it: writing would hide surfaces
         // behind it that still have to be blended in.
         key.depth_write =

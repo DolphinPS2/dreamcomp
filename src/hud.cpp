@@ -314,7 +314,7 @@ void correct(dream::render::Frame& frame, const PortInfo::HudRule& rule, float a
                 continue;
             }
             bool hud = eligible(p);
-            if (hud && z < rule.overlay_z && counts[z] < rule.min_shared)
+            if (hud && (z < rule.overlay_z || z > 400.0f) && counts[z] < rule.min_shared)
                 hud = false;
             if (hud && cover[z] > backdrop_area)
                 hud = false;
