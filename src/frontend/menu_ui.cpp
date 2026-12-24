@@ -1114,7 +1114,7 @@ std::string MenuUi::page_panel() {
     s += "</div>";
     if (tab_ == 1 && ctl_view_ == 1)
         s += controls_footer();
-    s += "<div id=\"pending\">";
+    s += std::string("<div id=\"pending\"") + (draft_.any_pending() ? " class=\"dirty\"" : "") + ">";
     if (!toast_.empty())
         s += esc(toast_);
     else if (draft_.any_pending())

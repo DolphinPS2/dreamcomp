@@ -13,6 +13,7 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <cmath>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -266,6 +267,29 @@ struct Overlay::Impl {
         } else {
             ui->tick();
             redraw |= ui->take_redraw();
+        }
+        static Rml::Element* prev_foc = nullptr;
+        Rml::Element* foc = context ? context->GetFocusElement() : nullptr;
+        if (prev_foc && prev_foc != foc) {
+            prev_foc->RemoveProperty("border-color");
+            prev_foc->RemoveProperty("background-color");
+        }
+        prev_foc = foc;
+        if (foc) {
+            const double t = static_cast<double>(SDL_GetTicks()) * 0.0022;
+            const float w = 0.5f + 0.5f * static_cast<float>(std::sin(t));
+            const bool is_quit = foc->GetId() == "p-quit" || foc->GetId() == "modal-quit";
+            char brd[64], bg[64];
+            if (is_quit) {
+                std::snprintf(brd, sizeof(brd), "rgba(253,%d,%d,255)", static_cast<int>(130 + 55 * w), static_cast<int>(150 + 55 * w));
+                std::snprintf(bg, sizeof(bg), "rgba(%d,24,62,245)", static_cast<int>(175 + 55 * w));
+            } else {
+                std::snprintf(brd, sizeof(brd), "rgba(%d,%d,255,255)", static_cast<int>(90 + 110 * w), static_cast<int>(220 + 35 * w));
+                std::snprintf(bg, sizeof(bg), "rgba(%d,%d,%d,235)", static_cast<int>(6 + 16 * w), static_cast<int>(115 + 55 * w), static_cast<int>(155 + 55 * w));
+            }
+            foc->SetProperty("border-color", brd);
+            foc->SetProperty("background-color", bg);
+            redraw = true;
         }
         if (!redraw)
             return;
