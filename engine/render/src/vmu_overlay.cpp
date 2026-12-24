@@ -153,7 +153,7 @@ Rect compute_viewport(std::uint32_t win_w, std::uint32_t win_h, float render_asp
 
     int vx = pad, vy = pad;
     switch (mode) {
-        case 1:  // Смещено левее (0.025f), ровно под левый край иконки дельфина и шкал
+        case 1:  // Смещено левее (0.012f), ровно под левый край иконки дельфина и шкал
             vx = (bar >= vw + 16) ? (bar - vw) / 2 : static_cast<int>(win_w * 0.025f);
             vy = (bar >= vw + 16) ? pad * 2 : static_cast<int>(win_h * 0.235f);
             break;
