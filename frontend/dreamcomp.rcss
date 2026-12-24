@@ -56,7 +56,7 @@ body.ingame #panel { background-color: rgba(4, 15, 28, 242); }
         border-top-left-radius: 20dp; border-top-right-radius: 20dp;
 }
 .ptab {
-        height: 48dp; line-height: 46dp; padding: 0 18dp; margin-right: 6dp;
+        height: 48dp; line-height: 46dp; padding: 0 14dp; margin-right: 4dp;
         font-size: 22dp; font-weight: 600; letter-spacing: 1dp; color: #8ab4cc;
         border-radius: 12dp; border-bottom: 2dp transparent; cursor: pointer;
 }
